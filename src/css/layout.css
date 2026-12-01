@@ -512,3 +512,25 @@ body:has(#view-home.active) .top-nav:not(.solid) .icon-btn {
     display: flex;
   }
 }
+
+/* Mobile Nav & Bottom Bar Refinements */
+@media (max-width: 767px) {
+  .top-nav {
+    gap: 8px;
+    padding: 0 3%;
+  }
+  .icon-btn {
+    padding: 6px 8px;
+    font-size: 17px;
+  }
+  .bottom-nav {
+    padding: 6px 4px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .b-item {
+    padding: 5px 4px;
+  }
+  .b-item span {
+    font-size: 18px;
+  }
+}

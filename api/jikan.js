@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   const url = `https://api.jikan.moe/v4${path}`;
 
   try {
-    const apiRes = await fetch(url);
+    const apiRes = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!apiRes.ok) {
       return res.status(apiRes.status).json({ error: `Jikan API error: ${apiRes.statusText}` });
     }
@@ -37,6 +37,7 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=43200');
     return res.status(200).json(data);
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    const status = err.name === 'TimeoutError' ? 504 : 500;
+    return res.status(status).json({ error: err.message || 'Jikan request failed' });
   }
 }

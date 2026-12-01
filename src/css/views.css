@@ -2970,14 +2970,14 @@
   .wl-sidebar {
     width: 100%;
     height: auto;
-    position: sticky;
-    top: var(--nav-h);
+    position: relative;
+    top: auto;
     z-index: 10;
     flex-direction: row;
     align-items: center;
     border-right: none;
     border-bottom: 1px solid var(--border);
-    padding: 6px 12px;
+    padding: 8px 12px;
     gap: 8px;
   }
 
@@ -2987,7 +2987,8 @@
     flex-shrink: 0;
   }
 
-  .wl-sidebar-title { display: none; }
+  .wl-sidebar-title,
+  .wl-sidebar-divider { display: none; }
 
   #createListBtn {
     font-size: 12px;
@@ -3003,17 +3004,26 @@
     overflow-y: hidden;
     display: flex;
     flex-direction: row;
-    gap: 4px;
-    padding: 4px 0;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
     scrollbar-width: none;
   }
   .wl-nav::-webkit-scrollbar { display: none; }
+
+  .wl-smart-views {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
 
   .cl-tab {
     width: auto;
     flex-shrink: 0;
     margin-bottom: 0;
-    padding: 6px 12px;
+    padding: 5px 11px;
     border-radius: 99px;
     font-size: 12px;
   }
@@ -3050,9 +3060,14 @@
     gap: 8px;
   }
 
-  .watchlist-controls .filter-bar {
+  .watchlist-controls .filter-bar,
+  .watchlist-status-bar {
     width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .watchlist-status-bar::-webkit-scrollbar { display: none; }
 
   .watchlist-toolbar {
     width: 100%;
@@ -3168,10 +3183,28 @@
     padding-bottom: 90px !important;
   }
 
-  /* ── 3. HERO — slightly smaller on small phones ── */
+  /* ── 3. HERO — slightly smaller & cleaner button proportions on phones ── */
   .hero {
     height: 52vh;
-    min-height: 380px;
+    min-height: 370px;
+  }
+  .hero-content {
+    bottom: 34px;
+  }
+  .hero-actions {
+    gap: 8px;
+  }
+  .btn-play {
+    padding: 8px 16px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .btn-ghost-hero {
+    padding: 8px 13px;
+    font-size: 12.5px;
+  }
+  .hero-dots {
+    bottom: 10px;
   }
 
   /* ── 4. HOME ROWS WRAP — bottom clearance for bottom nav ── */
@@ -3249,11 +3282,15 @@
     width: 100%;
     margin: 0;
   }
-  /* Modal hero: don't force 16/9 aspect-ratio — let it be a fixed height */
+  /* Modal hero: auto height with top clearance so title never clips */
   .modal-hero {
-    min-height: 200px;
+    min-height: 210px;
     aspect-ratio: unset;
-    height: 54vw; /* ~200px on 370px phone — enough for backdrop+title */
+    height: auto;
+    padding-top: 56px;
+  }
+  .modal-play-btn {
+    display: none;
   }
   .modal-body {
     padding: 16px 18px 24px;
@@ -3289,9 +3326,37 @@
     padding-bottom: 2px;
   }
 
-  /* ── 13. ADD BAR — tighter on mobile ── */
+  /* ── 13. ADD BAR — tighter & cleaner buttons on mobile ── */
   .add-bar-wrap {
     padding: 10px 3%;
+  }
+  .add-bar-inner {
+    gap: 8px;
+  }
+  .add-search-box {
+    min-width: 0;
+  }
+  .add-search-box input {
+    padding: 9px 12px;
+    font-size: 13.5px;
+  }
+  .search-btn {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+  .type-chips {
+    gap: 6px;
+  }
+  .chip {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+  .btn-save,
+  .btn-cancel,
+  .btn-submit,
+  .btn-gmail {
+    padding: 8px 14px;
+    font-size: 13px;
   }
 
   /* ── 14. HORIZONTAL ROW CARDS — slightly narrower ── */

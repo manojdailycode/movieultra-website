@@ -2,6 +2,7 @@
 
 import { state as userState } from '../store/user.js';
 import { state as libState } from '../store/library.js';
+import { storeEvents } from '../store/events.js';
 import { renderProfileSwitcherHtml, setActiveProfile, createProfile } from '../store/profiles.js';
 import { h } from '../utils/escape.js';
 import { toast } from './toast.js';
@@ -92,3 +93,9 @@ export function initSidebarListeners() {
   document.getElementById('sbClose')?.addEventListener('click', closeSidebar);
   document.getElementById('sidebarOverlay')?.addEventListener('click', closeSidebar);
 }
+
+// Keep tracked titles counter live
+storeEvents.on('library-changed', () => {
+  const sbUsersub = document.getElementById('sbUsersub');
+  if (sbUsersub) sbUsersub.textContent = `${libState.library.length} titles tracked`;
+});

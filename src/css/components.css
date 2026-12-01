@@ -70,8 +70,35 @@
   border-bottom: none;
 }
 
-.sugg-item:hover {
+.sugg-item:hover,
+.sugg-item.active {
   background: var(--surface2);
+}
+
+.sugg-quick-btn {
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid rgba(229, 9, 20, 0.3);
+  border-radius: 99px;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+
+.sugg-quick-btn:hover:not(:disabled) {
+  background: var(--red);
+  color: #fff;
+}
+
+.sugg-quick-btn.in-lib,
+.sugg-quick-btn:disabled {
+  background: var(--green-dim);
+  color: var(--green);
+  border-color: rgba(70, 211, 105, 0.3);
+  cursor: default;
 }
 
 .sugg-item img {
@@ -142,9 +169,8 @@
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 8%);
-  max-width: 600px;
-  z-index: 500;
+  width: min(640px, calc(100% - 24px));
+  z-index: 600;
   top: calc(100% + 4px);
 }
 
@@ -1491,9 +1517,14 @@
 }
 
 .mf-dropdown.open .mf-dropdown-menu,
-.mf-dropdown:hover .mf-dropdown-menu,
 .mf-dropdown:focus-within .mf-dropdown-menu {
   display: block;
+}
+
+@media (hover: hover) {
+  .mf-dropdown:hover .mf-dropdown-menu {
+    display: block;
+  }
 }
 
 .mf-dropdown-empty {
@@ -1541,5 +1572,72 @@
 .mf-create-list-opt:hover {
   background: var(--red-dim);
   color: var(--red);
+}
+
+/* ── MOBILE BUTTON & CHIP SCALING (<= 767px) ─────── */
+@media (max-width: 767px) {
+  .btn-primary,
+  .btn-ghost,
+  .btn-danger,
+  .btn-blue {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .btn-page {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .fchip {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+
+  .sugg-quick-btn {
+    padding: 4px 9px;
+    font-size: 10.5px;
+  }
+
+  /* Prevent Top 10 outline number from overlapping card title/year on mobile */
+  .card-top-num {
+    bottom: 44px;
+    left: -8px;
+    font-size: 46px;
+    -webkit-text-stroke: 2px var(--surface4);
+  }
+
+  /* Center trailer modal vertically on mobile & keep close button clear of YouTube controls */
+  #trailerModal.modal-overlay {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 16px !important;
+  }
+
+  .trailer-card {
+    overflow: visible;
+  }
+
+  .trailer-card .modal-close {
+    top: -44px;
+    right: 0;
+  }
+
+  /* Keep Add to List dropdown inside mobile viewport */
+  .mf-dropdown {
+    width: 100%;
+  }
+
+  .mf-dropdown-menu {
+    right: 0;
+    left: auto;
+    min-width: 190px;
+    max-width: calc(100vw - 32px);
+  }
 }
 

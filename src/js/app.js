@@ -22,7 +22,7 @@ import {
   clearLibraryDirect,
   saveLib
 } from './store/library.js';
-import { removeFromList } from './store/customLists.js';
+import { removeFromList, getAllLists, addToList } from './store/customLists.js';
 
 import {
   state as histState,
@@ -385,11 +385,59 @@ document.getElementById('themeBtn')?.addEventListener('click', toggleTheme);
 
 /* ─── SEARCH & ADD SUGGESTIONS ───────────────────────── */
 let activeType = 'movie';
+const searchSeqMap = new WeakMap();
 
 const smartInput = document.getElementById('smartInput');
 const addSuggEl = document.getElementById('addSuggestions');
 
-const debouncedAddSearch = debounce((q) => fetchSuggestions(q, addSuggEl, activeType, false), 320);
+function insertItemToLibrary(item, listId = '') {
+  const res = libAdd(item);
+  if (listId) {
+    try {
+      addToList(listId, item);
+      const lists = getAllLists();
+      const targetList = lists.find(l => l.id === listId);
+      toast(`📁 Added "${item.title}" to ${targetList?.name || 'list'}`, 'ok');
+      return;
+    } catch (err) {
+      toast(err.message, 'warn');
+      return;
+    }
+  }
+  toast(res.msg, res.type || (res.success ? 'ok' : 'info'));
+}
+
+function handleSuggestionKeyboard(e, container, onSelect) {
+  if (!container) return false;
+  const rows = Array.from(container.querySelectorAll('.sugg-item[data-title], .sugg-item.sugg-person'));
+  if (!rows.length) return false;
+
+  const currentIdx = rows.findIndex(r => r.classList.contains('active'));
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    const nextIdx = currentIdx < rows.length - 1 ? currentIdx + 1 : 0;
+    rows.forEach(r => r.classList.remove('active'));
+    rows[nextIdx].classList.add('active');
+    rows[nextIdx].scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    const prevIdx = currentIdx > 0 ? currentIdx - 1 : rows.length - 1;
+    rows.forEach(r => r.classList.remove('active'));
+    rows[prevIdx].classList.add('active');
+    rows[prevIdx].scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+  if (e.key === 'Enter' && currentIdx >= 0) {
+    e.preventDefault();
+    onSelect(rows[currentIdx]);
+    return true;
+  }
+  return false;
+}
+
+const debouncedAddSearch = debounce((q) => fetchSuggestions(q, addSuggEl, activeType, false), 280);
 
 smartInput?.addEventListener('input', () => {
   const q = smartInput.value.trim();
@@ -401,6 +449,7 @@ smartInput?.addEventListener('input', () => {
 });
 
 smartInput?.addEventListener('keydown', e => {
+  if (handleSuggestionKeyboard(e, addSuggEl, (row) => row.click())) return;
   if (e.key === 'Enter') {
     e.preventDefault();
     handleAdd();
@@ -423,7 +472,12 @@ document.querySelectorAll('.type-chips .chip').forEach(chip => {
     document.querySelectorAll('.type-chips .chip').forEach(c => c.classList.remove('active'));
     chip.classList.add('active');
     activeType = chip.dataset.type;
-    if (addSuggEl) addSuggEl.innerHTML = '';
+    const q = smartInput?.value.trim() || '';
+    if (q.length >= 2) {
+      fetchSuggestions(q, addSuggEl, activeType, false);
+    } else if (addSuggEl) {
+      addSuggEl.innerHTML = '';
+    }
   });
 });
 
@@ -432,11 +486,6 @@ async function handleAdd() {
   const q = smartInput.value.trim();
   if (!q) return;
   if (addSuggEl) addSuggEl.innerHTML = '';
-  
-  if (libHas(null, q)) {
-    toast(`"${q}" already in library`, 'info');
-    return;
-  }
 
   const btn = document.getElementById('searchTrigger');
   if (btn) {
@@ -453,9 +502,9 @@ async function handleAdd() {
       const d = await searchTMDB(q, activeType);
       if (d.results?.length) item = fromTMDB(d.results[0], activeType);
     }
-    
+
     if (item) {
-      libAdd(item);
+      insertItemToLibrary(item);
       smartInput.value = '';
     } else {
       toast(`No results for "${q}"`, 'err');
@@ -558,9 +607,8 @@ function showRecentSearches() {
 }
 
 const debouncedOverlaySearch = debounce((q) => {
-  addRecentSearch(q);
   fetchSuggestions(q, overlaySugg, searchTab, true);
-}, 320);
+}, 280);
 
 overlayInput?.addEventListener('input', () => {
   const q = overlayInput.value.trim();
@@ -571,8 +619,38 @@ overlayInput?.addEventListener('input', () => {
   debouncedOverlaySearch(q);
 });
 
+overlayInput?.addEventListener('keydown', e => {
+  if (handleSuggestionKeyboard(e, overlaySugg, (row) => row.click())) return;
+  if (e.key === 'Enter') {
+    const q = overlayInput.value.trim();
+    if (q.length >= 2) {
+      e.preventDefault();
+      addRecentSearch(q);
+      fetchSuggestions(q, overlaySugg, searchTab, true);
+    }
+  } else if (e.key === 'Escape') {
+    closeSearchOverlay();
+  }
+});
+
+function parseSuggestionItem(row, fallbackPoster) {
+  return {
+    id: row.dataset.id || null,
+    type: row.dataset.type || 'movie',
+    title: row.dataset.title || '',
+    year: row.dataset.year || '',
+    rating: row.dataset.rating || '',
+    poster: decodeURIComponent(row.dataset.poster || encodeURIComponent(fallbackPoster)),
+    backdrop: decodeURIComponent(row.dataset.backdrop || ''),
+    overview: decodeURIComponent(row.dataset.ov || '')
+  };
+}
+
 async function fetchSuggestions(q, container, mode, isOverlay) {
   if (!container) return;
+  const seqId = (searchSeqMap.get(container) || 0) + 1;
+  searchSeqMap.set(container, seqId);
+
   container.innerHTML = `<div class="sugg-item" style="justify-content:center;padding:14px"><div class="spinner sm"></div></div>`;
   
   try {
@@ -594,12 +672,15 @@ async function fetchSuggestions(q, container, mode, isOverlay) {
       items = (d.results || []).slice(0, 7).map(r => fromTMDB(r, mode));
     }
 
+    // Abort rendering if a newer search started while waiting
+    if (searchSeqMap.get(container) !== seqId) return;
+
     // Handle person results
     if (mode === 'person' && personResults.length) {
       const W185 = 'https://image.tmdb.org/t/p/w185';
       const NOFACE = 'https://placehold.co/185x278/1c1c1c/555?text=No+Photo';
       container.innerHTML = personResults.map(p => `
-        <div class="sugg-item sugg-person" data-person-id="${h(String(p.id))}" role="button">
+        <div class="sugg-item sugg-person" data-person-id="${h(String(p.id))}" role="button" tabindex="0">
           <img src="${p.profile_path ? W185 + p.profile_path : NOFACE}" alt="${h(p.name)}" loading="lazy" style="width:38px;height:55px;object-fit:cover;border-radius:5px;background:var(--surface3)">
           <div class="sugg-text">
             <div class="sugg-title">${h(p.name)}</div>
@@ -607,17 +688,18 @@ async function fetchSuggestions(q, container, mode, isOverlay) {
           </div>
           <span class="type-pill" style="background:var(--orange);color:#fff">Person</span>
         </div>`).join('');
-      container.querySelectorAll('.sugg-person').forEach(el => {
-        el.addEventListener('click', () => {
-          import('./components/modal.js').then(m => {
-            const pid = el.dataset.personId;
-            if (pid) {
-              m.openPersonModal?.(pid);
-              closeSearchOverlay();
-            }
-          });
+      container.onclick = e => {
+        const el = e.target.closest('.sugg-person');
+        if (!el) return;
+        addRecentSearch(q);
+        import('./components/modal.js').then(m => {
+          const pid = el.dataset.personId;
+          if (pid) {
+            m.openPersonModal?.(pid);
+            closeSearchOverlay();
+          }
         });
-      });
+      };
       return;
     }
 
@@ -629,43 +711,54 @@ async function fetchSuggestions(q, container, mode, isOverlay) {
     const typeLabels = { movie: 'Movie', tv: 'Series', anime: 'Anime' };
     const NOPOSTER = 'https://placehold.co/300x450/1c1c1c/555?text=No+Image';
 
-    container.innerHTML = items.map(item => `
-      <div class="sugg-item"
+    container.innerHTML = items.map(item => {
+      const inLib = libHas(item.id, item.title, item.type);
+      return `
+      <div class="sugg-item" role="button" tabindex="0"
         data-id="${h(String(item.id || ''))}" data-type="${h(item.type)}" data-title="${h(item.title)}"
         data-year="${h(String(item.year || ''))}" data-rating="${h(String(item.rating || ''))}"
         data-poster="${h(encodeURIComponent(item.poster))}"
         data-backdrop="${h(encodeURIComponent(item.backdrop || ''))}"
         data-ov="${h(encodeURIComponent(item.overview || ''))}">
         <img src="${h(item.poster)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${NOPOSTER}'">
-        <div class="sugg-text"><div class="sugg-title">${h(item.title)}</div><div class="sugg-meta">${h(String(item.year))} · ★ ${h(String(item.rating))}</div></div>
+        <div class="sugg-text">
+          <div class="sugg-title">${h(item.title)}</div>
+          <div class="sugg-meta">${h(String(item.year))} · ★ ${h(String(item.rating))}</div>
+        </div>
         <span class="type-pill ${h(item.type)}">${h(typeLabels[item.type] || item.type)}</span>
-      </div>`).join('');
+        <button type="button" class="sugg-quick-btn ${inLib ? 'in-lib' : ''}" data-quick-add="1" title="${inLib ? 'Already in library' : 'Add to Watchlist'}" ${inLib ? 'disabled' : ''}>
+          ${inLib ? '✓ Added' : '＋ Add'}
+        </button>
+      </div>`;
+    }).join('');
 
     container.onclick = e => {
+      const quickBtn = e.target.closest('[data-quick-add]');
       const row = e.target.closest('.sugg-item');
       if (!row) return;
-      
-      const it = {
-        id: row.dataset.id || null,
-        type: row.dataset.type || 'movie',
-        title: row.dataset.title || '',
-        year: row.dataset.year || '',
-        rating: row.dataset.rating || '',
-        poster: decodeURIComponent(row.dataset.poster || encodeURIComponent(NOPOSTER)),
-        backdrop: decodeURIComponent(row.dataset.backdrop || ''),
-        overview: decodeURIComponent(row.dataset.ov || '')
-      };
-      
-      if (isOverlay) {
-        openModal(it);
-        closeSearchOverlay();
-      } else {
-        libAdd(it);
-        if (smartInput) smartInput.value = '';
-        container.innerHTML = '';
+
+      const it = parseSuggestionItem(row, NOPOSTER);
+
+      if (quickBtn || !isOverlay) {
+        insertItemToLibrary(it);
+        if (quickBtn) {
+          quickBtn.textContent = '✓ Added';
+          quickBtn.classList.add('in-lib');
+          quickBtn.disabled = true;
+        }
+        if (!isOverlay) {
+          if (smartInput) smartInput.value = '';
+          container.innerHTML = '';
+        }
+        return;
       }
+
+      addRecentSearch(q);
+      openModal(it);
+      closeSearchOverlay();
     };
   } catch (err) {
+    if (searchSeqMap.get(container) !== seqId) return;
     container.innerHTML = `<div class="sugg-empty">⚠️ ${h(err.message)}</div>`;
   }
 }

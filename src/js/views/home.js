@@ -10,6 +10,7 @@ import {
 import { getTopAnime, fromJikan } from '../api/jikan.js';
 import { state as libState, libAdd } from '../store/library.js';
 import { state as histState } from '../store/history.js';
+import { storeEvents } from '../store/events.js';
 import { getContinueWatching } from '../store/progress.js';
 import { toast } from '../components/toast.js';
 import { playTrailer } from '../components/trailer.js';
@@ -542,3 +543,14 @@ export async function renderPersonalizedRows() {
   const lbl = document.getElementById('becauseWatchedLabel');
   if (lbl) lbl.textContent = `Because you watched ${basedOnTitle}`;
 }
+
+// Keep Home rows dynamically synced with library & history changes
+storeEvents.on('library-changed', () => {
+  renderLibraryRow();
+  renderContinueWatching();
+});
+
+storeEvents.on('history-added', () => {
+  renderHistoryRow();
+  renderContinueWatching();
+});
